@@ -1,25 +1,48 @@
-# Requirements
+# ParkingLot
 
-Multiple floors where customers can park their cars.
+An object-oriented **low-level design (LLD)** of a multi-floor parking lot system, written in Kotlin. It is a classic design interview problem, modelled with interfaces, factories and strategies.
 
-Multiple entry and exit points.
+> **Status:** design skeleton. The class structure and contracts are in place; many method bodies are still `TODO()` stubs.
 
-Customers can collect a parking ticket from the entry points and can pay the parking fee at the exit points on their way out.
+## Why this project matters
 
-Customers can pay the tickets at the automated exit panel or to the parking attendant.
+Low-level design interviews test whether you can turn vague requirements into clean abstractions. This repo shows that process: requirements first (see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)), then a structure that keeps each concern separate and easy to extend.
 
-Customers can pay via both cash and credit cards.
+## Requirements covered
 
-Customers should also be able to pay the parking fee at the customer’s info portal on each floor. If the customer has paid at the info portal, they don’t have to pay at the exit.
+- Multiple floors and multiple entry and exit panels.
+- Ticket issued at entry, fee paid at exit, at an attendant portal, or at a customer info portal on each floor.
+- Payment by cash or credit card.
+- Several slot types: compact, large, bike, handicapped and electric (with a charging panel).
+- Several vehicle types: car, bike, van and truck.
+- A display board per floor showing free slots by type, and a full-lot message at the entrance.
+- Per-hour fee model (for example $4 for the first hour, $3.5 for the next two, $2.5 after that).
 
-The system should not allow more vehicles than the maximum capacity of the parking lot. If the parking is full, the system should be able to show a message at the entrance panel and on the parking display board on the ground floor.
+## Design
 
-Each parking floor will have many parking spots. The system should support multiple types of parking spots such as Compact, Large, Handicapped, Motorcycle, etc.
+| Pattern | Where | Purpose |
+| --- | --- | --- |
+| **Factory** | `factory/` (`SlotFactory`, `FloorFactory`, `PanelFactory`, `PortalFactory`, `PaymentFactory`, `FeesFactory`, ...) | Creates objects without callers knowing the concrete class. |
+| **Strategy** | `strategy/` (`Payment` with `Cash` and `Credit`, `Scan` by ticket or vehicle number, per-slot-type `SlotStrategy`, fees) | Swaps behaviour such as payment method or ticket lookup without changing the callers. |
+| **Interface segregation** | `provider/Services.kt` (`SlotService`, `LotService`, `PanelService`, `PortalService`, `AdminService`, ...) | Small, focused contracts instead of one large interface. |
+| **Inheritance** | `ParkingSlot` and its subclasses | Slot types share behaviour and differ only where needed. `ElectricParkingSlot` adds an `ElectricPanel`. |
 
-The Parking lot should have some parking spots specified for electric cars. These spots should have an electric panel through which customers can pay and charge their vehicles.
+### Main classes
 
-The system should support parking for different types of vehicles like car, truck, van, motorcycle, etc.
+- `ParkingLot` owns floors, entry and exit panels and the attendant portal.
+- `ParkingFloor` owns slots, a display board and a customer portal.
+- `ParkingSlot` is the base class for `Compact`, `Large`, `Bike`, `HandiCapped` and `Electric` slots.
+- `ParkingTicket` records the slot, floor, issue time and paid status, and asks a fees service for the amount.
+- `Vehicle` has a type of `CAR`, `BIKE`, `VAN` or `TRUCK`.
 
-Each parking floor should have a display board showing any free parking spot for each spot type.
+## Known gaps and next steps
 
-The system should support a per-hour parking fee model. For example, customers have to pay $4 for the first hour, $3.5 for the second and third hours, and $2.5 for all the remaining hours
+- Implement the `TODO()` bodies (slot assignment, fee calculation, payment).
+- Add unit tests for fee calculation and slot allocation.
+- `Vehicle.vehicleNumber` is typed as `Double`; a `String` fits plate numbers better.
+- `ParkingLot.isFull()` and the `panels` list need a second look (the list is declared `lateinit` and used before it is created).
+
+## Tech
+
+Kotlin, Android project structure (min SDK 21). The logic is plain Kotlin and does not depend on Android APIs.
+
